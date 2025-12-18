@@ -1,0 +1,11 @@
+files_changed,lines_added,lines_deleted,commit_hour,previous_build_failed,build_duration,risk
+3,120,20,11,0,220,LOW
+15,540,120,22,1,780,HIGH
+8,200,50,14,0,320,LOW
+12,350,80,21,1,600,HIGH
+5,150,30,10,0,260,LOW
+9,280,60,18,0,400,MEDIUM
+20,700,200,23,1,900,HIGH
+7,210,40,15,0,300,LOW
+10,330,70,19,1,500,MEDIUM
+18,620,150,22,1,850,HIGH
