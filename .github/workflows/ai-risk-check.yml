@@ -1,0 +1,54 @@
+name: AI Risk Aware CI Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  ai-risk-check:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Collect Commit Metrics
+      id: metrics
+      run: |
+        FILES_CHANGED=$(git diff --name-only HEAD~1 | wc -l)
+        LINES_ADDED=$(git diff --numstat HEAD~1 | awk '{add+=$1} END {print add}')
+        LINES_DELETED=$(git diff --numstat HEAD~1 | awk '{del+=$2} END {print del}')
+
+        echo "files_changed=$FILES_CHANGED" >> $GITHUB_OUTPUT
+        echo "lines_added=$LINES_ADDED" >> $GITHUB_OUTPUT
+        echo "lines_deleted=$LINES_DELETED" >> $GITHUB_OUTPUT
+
+    - name: Call AI Risk Analyzer
+      env:
+        AI_API_URL: ${{ secrets.AI_API_URL }}
+      run: |
+        RESPONSE=$(curl -s -X POST $AI_API_URL \
+          -H "Content-Type: application/json" \
+          -d "{
+            \"files_changed\": ${{ steps.metrics.outputs.files_changed }},
+            \"lines_added\": ${{ steps.metrics.outputs.lines_added }},
+            \"lines_deleted\": ${{ steps.metrics.outputs.lines_deleted }},
+            \"commit_hour\": $(date +%H),
+            \"previous_build_failed\": 0,
+            \"build_duration\": 300
+          }")
+
+        echo "AI Response: $RESPONSE"
+
+        RISK=$(echo $RESPONSE | jq -r '.risk')
+
+        if [[ \"$RISK\" == \"HIGH\" ]]; then
+          echo \"❌ High risk detected. Blocking pipeline.\"
+          exit 1
+        fi
+
+        echo \"✅ Risk level: $RISK\"
+
+    - name: Continue Build
+      run: echo "Build steps go here..."
+
